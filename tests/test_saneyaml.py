@@ -99,6 +99,16 @@ a: 45
             "  '123.34': tha\n")
         assert expected == saneyaml.dump(test)
 
+    def test_dump_quotes_strings_that_would_load_as_another_type(self):
+        words = ['yes', 'Yes', 'YES', 'no', 'No', 'NO', 'true', 'True', 'TRUE',
+            'false', 'False', 'FALSE', 'on', 'On', 'ON', 'off', 'Off', 'OFF', '<<']
+        for word in words:
+            for obj in (word, [word], {'key': word}, {word: 'value'}):
+                assert saneyaml.load(saneyaml.dump(obj)) == obj, (obj, saneyaml.dump(obj))
+
+    def test_dump_still_dumps_booleans_unquoted(self):
+        assert saneyaml.dump({'a': True, 'b': False}) == 'a: yes\nb: no\n'
+
     def test_dump_increases_indents_correctly(self):
         test = {
         'a': [

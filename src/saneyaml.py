@@ -141,6 +141,14 @@ DupeKeySaneLoader.add_constructor('tag:yaml.org,2002:omap', dupe_checkding_order
 
 WIDTH = 90
 
+# Plain strings that YAML would load as a boolean (yes, no, true, false, on and
+# off in all their cased forms) or as the merge key, and therefore need quotes.
+QUOTED_LOOKALIKES = frozenset(
+    form
+    for word in ('yes', 'no', 'true', 'false', 'on', 'off')
+    for form in (word, word.capitalize(), word.upper())
+) | {'<<'}
+
 
 def dump(obj, indent=2, encoding=None):
     """
@@ -289,6 +297,12 @@ class SaneDumper(IndentingEmitter, Serializer, SafeRepresenter, Resolver):
 
         # quote things that could be mistakenly loaded as date
         if is_iso_date(value):
+            style = "'"
+
+        # quote strings that would be mistakenly loaded back as a boolean such
+        # as "yes" or as the merge key "<<" since the implicit resolvers are
+        # disabled for dumping
+        if isinstance(value, str) and style != '' and value in QUOTED_LOOKALIKES:
             style = "'"
 
         # quote things that could be mistakenly loaded as float such as version numbers
